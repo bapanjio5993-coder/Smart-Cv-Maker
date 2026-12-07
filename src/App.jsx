@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  Download, Eye, Edit3, Plus, Trash2,
-  Camera, PenTool
+  Download, Eye, Edit3, Plus, 
+  Camera, PenTool, CheckCircle2, QrCode, ArrowRight
 } from "lucide-react";
 
 export default function SmartCVMaker() {
@@ -11,14 +11,15 @@ export default function SmartCVMaker() {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [showSignatureModal, setShowSignatureModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isDrawing, setIsDrawing] = useState(false);
 
   const canvasRef = useRef(null);
 
-  // সব ব্যক্তিগত তথ্য সম্পূর্ণ ফাঁকা (Blank) করা হলো
+  // ডিটেইলস ফাঁকা রাখা হলো
   const [data, setData] = useState(() => {
     try {
-      const saved = localStorage.getItem("bapan_smart_cv_blank_v1");
+      const saved = localStorage.getItem("bapan_smart_cv_pay_v1");
       if (saved) return JSON.parse(saved);
     } catch (e) {
       console.warn(e);
@@ -26,7 +27,6 @@ export default function SmartCVMaker() {
     return {
       fullName: "",
       fatherName: "",
-      motherName: "",
       dob: "",
       gender: "Male",
       nationality: "Indian",
@@ -61,7 +61,6 @@ export default function SmartCVMaker() {
       ],
       computerSkills: [],
       typingSkill: "",
-      otherSkills: "",
       languages: "Bengali, English",
       isExperienced: false,
       experiences: [
@@ -82,7 +81,7 @@ export default function SmartCVMaker() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("bapan_smart_cv_blank_v1", JSON.stringify(data));
+      localStorage.setItem("bapan_smart_cv_pay_v1", JSON.stringify(data));
     } catch (err) {
       console.error(err);
     }
@@ -212,14 +211,20 @@ export default function SmartCVMaker() {
     });
   };
 
-  const handleDownloadPDF = () => {
+  // ডাউনলোড চাপলে পেমেন্ট পপআপ খুলবে
+  const handleInitiateDownload = () => {
     if (!data.fullName.trim()) {
       showToast(lang === "bn" ? "অনুগ্রহ করে আপনার নাম লিখুন" : "Please enter your name");
       setActiveTab("edit");
       setCurrentStep(1);
       return;
     }
+    setShowPaymentModal(true);
+  };
 
+  // পেমেন্ট কনফার্ম হলে আসল PDF তৈরি হবে
+  const handleExecutePdfDownload = () => {
+    setShowPaymentModal(false);
     const element = document.getElementById("printable-cv-area");
     if (!element) return;
     setIsGeneratingPdf(true);
@@ -245,6 +250,12 @@ export default function SmartCVMaker() {
     };
     document.body.appendChild(script);
   };
+
+  // UPI লিঙ্ক তৈরি করা হলো (অ্যামাউন্ট ২৫ টাকা ফিক্সড)
+  const upiId = "7001794927@ybl";
+  const upiName = "Bapan Online Center";
+  const upiAmount = "25";
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=${upiId}%26pn=${encodeURIComponent(upiName)}%26am=${upiAmount}%26cu=INR`;
 
   const commonSkills = ["MS Word", "MS Excel", "PowerPoint", "Internet Browsing", "Data Entry", "Photoshop", "Tally Prime"];
 
@@ -276,12 +287,12 @@ export default function SmartCVMaker() {
               {lang === "bn" ? "English" : "বাংলা"}
             </button>
             <button
-              onClick={handleDownloadPDF}
+              onClick={handleInitiateDownload}
               disabled={isGeneratingPdf}
               className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1.5 rounded text-xs shadow flex items-center gap-1"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{isGeneratingPdf ? "..." : (lang === "bn" ? "ডাউনলোড PDF" : "Download PDF")}</span>
+              <span>{isGeneratingPdf ? "..." : (lang === "bn" ? "ডাউনলোড PDF (₹25)" : "Download PDF (₹25)")}</span>
             </button>
           </div>
         </div>
@@ -312,7 +323,6 @@ export default function SmartCVMaker() {
           {/* Left Form Column */}
           <div className={`lg:col-span-6 space-y-3 ${activeTab === "preview" ? "hidden lg:block" : "block"}`}>
             
-            {/* Step Badges */}
             <div className="bg-white rounded-xl shadow-xs border p-2 flex overflow-x-auto gap-1 text-[11px] font-bold">
               {[
                 { step: 1, label: lang === "bn" ? "১. পরিচয়" : "1. Info" },
@@ -331,10 +341,8 @@ export default function SmartCVMaker() {
               ))}
             </div>
 
-            {/* Step Forms */}
             <div className="bg-white rounded-xl shadow-xs border p-4 text-xs space-y-3">
               
-              {/* Step 1: Personal (All Blank) */}
               {currentStep === 1 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -372,7 +380,6 @@ export default function SmartCVMaker() {
                     </div>
                   </div>
 
-                  {/* Gender & Marital Status */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="block font-bold text-[#0f2b5c] mb-1">
@@ -385,36 +392,33 @@ export default function SmartCVMaker() {
                       >
                         <option value="Male">{lang === "bn" ? "পুরুষ (Male)" : "Male"}</option>
                         <option value="Female">{lang === "bn" ? "মহিলা (Female)" : "Female"}</option>
-                        <option value="Other">{lang === "bn" ? "অন্যান্য / রূপান্তরকামী (Other)" : "Other / Transgender"}</option>
+                        <option value="Other">{lang === "bn" ? "অন্যান্য / রূপান্তরকামী" : "Other"}</option>
                       </select>
                     </div>
 
                     <div>
                       <label className="block font-bold text-[#0f2b5c] mb-1">
-                        {lang === "bn" ? "বৈবাহিক অবস্থা (Marital Status)" : "Marital Status"} *
+                        {lang === "bn" ? "বৈবাহিক অবস্থা" : "Marital Status"} *
                       </label>
                       <select
                         value={data.maritalStatus}
                         onChange={(e) => handleFieldChange("maritalStatus", e.target.value)}
                         className="w-full border-2 border-blue-300 bg-white rounded p-2 text-xs font-semibold"
                       >
-                        <option value="Unmarried">{lang === "bn" ? "অবিবাহিত (Single / Unmarried)" : "Unmarried / Single"}</option>
+                        <option value="Unmarried">{lang === "bn" ? "অবিবাহিত (Single)" : "Unmarried"}</option>
                         <option value="Married">{lang === "bn" ? "বিবাহিত (Married)" : "Married"}</option>
                       </select>
                     </div>
                   </div>
 
-                  {/* Religion and Phone */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-medium mb-1">
-                        {lang === "bn" ? "ধর্ম (Religion)" : "Religion"}
-                      </label>
+                      <label className="block font-medium mb-1">{lang === "bn" ? "ধর্ম (Religion)" : "Religion"}</label>
                       <input
                         type="text"
                         value={data.religion}
                         onChange={(e) => handleFieldChange("religion", e.target.value)}
-                        placeholder={lang === "bn" ? "যেমন: Hinduism / Islam" : "e.g. Hinduism / Islam"}
+                        placeholder="Hinduism / Islam / etc."
                         className="w-full border rounded p-1.5 text-xs"
                       />
                     </div>
@@ -424,7 +428,7 @@ export default function SmartCVMaker() {
                         type="tel"
                         value={data.phone}
                         onChange={(e) => handleFieldChange("phone", e.target.value)}
-                        placeholder="10-digit Mobile Number"
+                        placeholder="10-digit Phone"
                         className="w-full border rounded p-1.5 text-xs font-semibold"
                       />
                     </div>
@@ -447,14 +451,13 @@ export default function SmartCVMaker() {
                       rows={2}
                       value={data.address}
                       onChange={(e) => handleFieldChange("address", e.target.value)}
-                      placeholder={lang === "bn" ? "গ্রাম/রাস্তা, পোস্ট অফিস, থানা, জেলা, পিন কোড" : "Village/Street, Post, P.S, District, State, PIN"}
+                      placeholder={lang === "bn" ? "গ্রাম, পোস্ট, থানা, জেলা, পিন কোড" : "Village, Post, P.S, District, State, PIN"}
                       className="w-full border rounded p-1.5 text-xs"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Step 2: Media */}
               {currentStep === 2 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -486,7 +489,6 @@ export default function SmartCVMaker() {
                 </div>
               )}
 
-              {/* Step 3: Education */}
               {currentStep === 3 && (
                 <div className="space-y-3">
                   <div className="flex justify-between items-center border-b pb-1">
@@ -520,35 +522,33 @@ export default function SmartCVMaker() {
                           className="border rounded p-1 bg-white"
                         />
                       </div>
-                      <div>
-                        <input
-                          type="text"
-                          value={edu.school}
-                          onChange={(e) => handleEducationChange(edu.id, "school", e.target.value)}
-                          placeholder={lang === "bn" ? "স্কুল বা কলেজের নাম লিখুন" : "School / College Name"}
-                          className="w-full border rounded p-1 bg-white"
-                        />
-                      </div>
+                      <input
+                        type="text"
+                        value={edu.school}
+                        onChange={(e) => handleEducationChange(edu.id, "school", e.target.value)}
+                        placeholder="School / College Name"
+                        className="w-full border rounded p-1 bg-white"
+                      />
                       <div className="grid grid-cols-3 gap-1.5">
                         <input
                           type="text"
                           value={edu.year}
                           onChange={(e) => handleEducationChange(edu.id, "year", e.target.value)}
-                          placeholder="Year (পাসের বছর)"
+                          placeholder="Year"
                           className="border rounded p-1 bg-white"
                         />
                         <input
                           type="number"
                           value={edu.totalMarks}
                           onChange={(e) => handleEducationChange(edu.id, "totalMarks", e.target.value)}
-                          placeholder="Total Marks"
+                          placeholder="Total"
                           className="border rounded p-1 bg-white"
                         />
                         <input
                           type="number"
                           value={edu.obtainedMarks}
                           onChange={(e) => handleEducationChange(edu.id, "obtainedMarks", e.target.value)}
-                          placeholder="Marks Got"
+                          placeholder="Obtained"
                           className="border rounded p-1 bg-white"
                         />
                       </div>
@@ -560,7 +560,6 @@ export default function SmartCVMaker() {
                 </div>
               )}
 
-              {/* Step 4: Skills */}
               {currentStep === 4 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -584,7 +583,7 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.typingSkill}
                       onChange={(e) => handleFieldChange("typingSkill", e.target.value)}
-                      placeholder={lang === "bn" ? "যেমন: 35 WPM English & Bengali Typing" : "e.g. 35 WPM in English"}
+                      placeholder="e.g. 35 WPM in English"
                       className="w-full border rounded p-1.5"
                     />
                   </div>
@@ -594,14 +593,12 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.languages}
                       onChange={(e) => handleFieldChange("languages", e.target.value)}
-                      placeholder="e.g. Bengali, English, Hindi"
                       className="w-full border rounded p-1.5"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Step 5: Work & Declaration */}
               {currentStep === 5 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -612,13 +609,13 @@ export default function SmartCVMaker() {
                       onClick={() => handleFieldChange("isExperienced", false)}
                       className={`p-2 rounded font-bold border ${!data.isExperienced ? "bg-[#0f2b5c] text-white" : "bg-slate-50"}`}
                     >
-                      Fresher (ফ্রেশার)
+                      Fresher
                     </button>
                     <button
                       onClick={() => handleFieldChange("isExperienced", true)}
                       className={`p-2 rounded font-bold border ${data.isExperienced ? "bg-[#0f2b5c] text-white" : "bg-slate-50"}`}
                     >
-                      Experienced (অভিজ্ঞ)
+                      Experienced
                     </button>
                   </div>
                   {data.isExperienced && (
@@ -631,7 +628,7 @@ export default function SmartCVMaker() {
                           ex[0] = { ...ex[0], company: e.target.value };
                           setData((prev) => ({ ...prev, experiences: ex }));
                         }}
-                        placeholder="Company / Shop / Organization Name"
+                        placeholder="Company Name"
                         className="w-full border rounded p-1 bg-white"
                       />
                       <input
@@ -661,7 +658,7 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.place}
                       onChange={(e) => handleFieldChange("place", e.target.value)}
-                      placeholder={lang === "bn" ? "স্থান (যেমন: কলকাতা / কৃষ্ণনগর)" : "Place"}
+                      placeholder="Place"
                       className="border rounded p-1"
                     />
                     <input
@@ -674,7 +671,6 @@ export default function SmartCVMaker() {
                 </div>
               )}
 
-              {/* Step Navigation Buttons */}
               <div className="pt-2 border-t flex justify-between">
                 {currentStep > 1 ? (
                   <button onClick={() => setCurrentStep((p) => p - 1)} className="border px-3 py-1 rounded">
@@ -698,37 +694,34 @@ export default function SmartCVMaker() {
           {/* Right Preview Column */}
           <div className={`lg:col-span-6 space-y-3 ${activeTab === "edit" ? "hidden lg:block" : "block"}`}>
             
-            {/* Top Preview Action Bar */}
             <div className="bg-white p-3 rounded-xl border flex flex-wrap justify-between items-center gap-2 shadow-xs">
               <button
                 onClick={() => {
                   setActiveTab("edit");
                   setCurrentStep(1);
                 }}
-                className="bg-blue-50 text-[#0f2b5c] border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition"
+                className="bg-blue-50 text-[#0f2b5c] border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>{lang === "bn" ? "তথ্যে পরিবর্তন করুন (Edit)" : "Edit Details"}</span>
               </button>
 
               <button
-                onClick={handleDownloadPDF}
+                onClick={handleInitiateDownload}
                 disabled={isGeneratingPdf}
-                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5 transition active:scale-95"
+                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5"
               >
                 <Download className="w-4 h-4" />
-                <span>{isGeneratingPdf ? "ডাউনলোড হচ্ছে..." : (lang === "bn" ? "সিভি ডাউনলোড (PDF)" : "DOWNLOAD CV")}</span>
+                <span>{lang === "bn" ? "ডাউনলোড PDF (₹25)" : "DOWNLOAD CV (₹25)"}</span>
               </button>
             </div>
 
-            {/* A4 CV Sheet */}
             <div className="bg-slate-300 p-2 rounded-xl overflow-x-auto flex justify-center shadow-inner">
               <div
                 id="printable-cv-area"
                 className="bg-white text-slate-900 w-[210mm] min-h-[297mm] p-8 relative text-[11px] leading-relaxed shadow"
                 style={{ boxSizing: "border-box" }}
               >
-                {/* Header */}
                 <div className="flex justify-between items-start border-b-2 border-[#0f2b5c] pb-3">
                   <div>
                     <h1 className="text-2xl font-black uppercase tracking-wider text-[#0f2b5c]">
@@ -738,9 +731,7 @@ export default function SmartCVMaker() {
                     <p className="text-[10px] text-slate-600 mt-1">
                       {data.phone ? `📞 ${data.phone}` : "📞 Mobile Number"} {data.email ? `| ✉️ ${data.email}` : ""}
                     </p>
-                    <p className="text-[10px] text-slate-600">
-                      📍 {data.address || "Permanent Address"}
-                    </p>
+                    <p className="text-[10px] text-slate-600">📍 {data.address || "Permanent Address"}</p>
                   </div>
                   {data.photoUrl ? (
                     <div className="w-20 h-24 border border-slate-400 p-0.5 bg-white shrink-0">
@@ -753,7 +744,6 @@ export default function SmartCVMaker() {
                   )}
                 </div>
 
-                {/* Objective */}
                 {data.objective && (
                   <div className="mt-3">
                     <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
@@ -763,7 +753,6 @@ export default function SmartCVMaker() {
                   </div>
                 )}
 
-                {/* Academic */}
                 <div className="mt-3">
                   <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
                     Academic Qualifications
@@ -787,16 +776,13 @@ export default function SmartCVMaker() {
                           <td className="border p-1">{edu.school || "-"}</td>
                           <td className="border p-1">{edu.year || "-"}</td>
                           <td className="border p-1">{edu.obtainedMarks ? `${edu.obtainedMarks}/${edu.totalMarks}` : "-"}</td>
-                          <td className="border p-1 font-bold text-[#0f2b5c]">
-                            {edu.percentage ? `${edu.percentage}%` : "-"}
-                          </td>
+                          <td className="border p-1 font-bold text-[#0f2b5c]">{edu.percentage ? `${edu.percentage}%` : "-"}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
 
-                {/* Skills */}
                 <div className="mt-3">
                   <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
                     Skills & Competencies
@@ -807,7 +793,6 @@ export default function SmartCVMaker() {
                   {data.typingSkill && <p className="px-2 text-slate-700"><strong>Typing:</strong> {data.typingSkill}</p>}
                 </div>
 
-                {/* Experience */}
                 <div className="mt-3">
                   <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
                     Experience
@@ -823,7 +808,6 @@ export default function SmartCVMaker() {
                   </div>
                 </div>
 
-                {/* Personal Details */}
                 <div className="mt-3">
                   <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
                     Personal Details
@@ -839,12 +823,10 @@ export default function SmartCVMaker() {
                   </div>
                 </div>
 
-                {/* Declaration */}
                 <div className="mt-4 border-t pt-2 text-[9.5px] italic text-slate-600">
                   {data.declaration}
                 </div>
 
-                {/* Signature */}
                 <div className="mt-6 flex justify-between items-end px-2">
                   <div>
                     <p>Place: {data.place || "...................."}</p>
@@ -862,30 +844,81 @@ export default function SmartCVMaker() {
                   </div>
                 </div>
 
-                {/* Footer Brand */}
                 <div className="text-center text-[9px] text-slate-400 mt-6 border-t pt-1">
                   Generated via SMART CV MAKER • Powered by Bapan Online Center
                 </div>
               </div>
             </div>
 
-            {/* Bottom Edit Link */}
-            <div className="text-center pt-1 pb-4">
-              <button
-                onClick={() => {
-                  setActiveTab("edit");
-                  setCurrentStep(1);
-                }}
-                className="text-xs text-blue-800 font-bold hover:underline"
-              >
-                ← কোনো তথ্য পরিবর্তন করতে এখানে ক্লিক করুন
-              </button>
-            </div>
-
           </div>
 
         </div>
       </main>
+
+      {/* --- PAYMENT POPUP MODAL (₹25 UPI QR CODE) --- */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 text-center space-y-4 shadow-2xl border border-slate-200">
+            <div className="flex justify-between items-center border-b pb-2">
+              <span className="text-xs font-bold px-2 py-0.5 bg-amber-100 text-amber-900 rounded-full">
+                One-Time Download Fee
+              </span>
+              <button
+                onClick={() => setShowPaymentModal(false)}
+                className="text-slate-400 hover:text-slate-600 font-bold text-base"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div>
+              <h3 className="text-base font-extrabold text-[#0f2b5c]">
+                Bapan Online Center
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                হাই-কোয়ালিটি PDF আনলক করতে স্ক্যান করে পে করুন
+              </p>
+              <div className="my-2">
+                <span className="text-2xl font-black text-emerald-600">₹25</span>
+                <span className="text-xs text-slate-400 ml-1">মাত্র</span>
+              </div>
+            </div>
+
+            {/* QR Code Container */}
+            <div className="flex justify-center">
+              <div className="p-2 border-2 border-dashed border-[#0f2b5c] rounded-xl bg-white shadow-inner">
+                <img
+                  src={qrCodeUrl}
+                  alt="PhonePe GPay UPI QR"
+                  className="w-44 h-44 object-contain"
+                />
+              </div>
+            </div>
+
+            <div className="text-[11px] text-slate-600 space-y-0.5 bg-slate-50 p-2 rounded-lg border">
+              <p className="font-semibold text-slate-800">PhonePe / GPay / Paytm / UPI</p>
+              <p className="text-[10px] text-slate-500 font-mono">UPI ID: {upiId}</p>
+            </div>
+
+            {/* Pay Done & Download Button */}
+            <div className="space-y-2 pt-1">
+              <button
+                onClick={handleExecutePdfDownload}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs shadow flex items-center justify-center gap-1.5 transition active:scale-95"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-200" />
+                <span>পেমেন্ট করেছি, সিভি ডাউনলোড করুন</span>
+              </button>
+              <button
+                onClick={() => setShowPaymentModal(false)}
+                className="text-slate-400 text-[11px] hover:text-slate-600 block w-full"
+              >
+                পরে করব (Cancel)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Signature Modal */}
       {showSignatureModal && (
