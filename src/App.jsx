@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
-  Download, Eye, Edit3, Plus, RefreshCw, 
-  User, GraduationCap, Briefcase, Award, 
-  Camera, PenTool, Check, ArrowRight, ArrowLeft
+  Download, Eye, Edit3, Plus, Trash2,
+  Camera, PenTool
 } from "lucide-react";
 
 export default function SmartCVMaker() {
@@ -16,64 +15,66 @@ export default function SmartCVMaker() {
 
   const canvasRef = useRef(null);
 
+  // সব ব্যক্তিগত তথ্য সম্পূর্ণ ফাঁকা (Blank) করা হলো
   const [data, setData] = useState(() => {
     try {
-      const saved = localStorage.getItem("bapan_smart_cv_data_prod");
+      const saved = localStorage.getItem("bapan_smart_cv_blank_v1");
       if (saved) return JSON.parse(saved);
     } catch (e) {
       console.warn(e);
     }
     return {
-      fullName: "BAPAN ANSARY",
-      fatherName: "Sukur Ali Ansary",
-      dob: "1995-02-18",
+      fullName: "",
+      fatherName: "",
+      motherName: "",
+      dob: "",
       gender: "Male",
       nationality: "Indian",
-      religion: "Islam",
-      maritalStatus: "Married",
-      phone: "7001794927",
-      email: "bapanansary@gmail.com",
-      address: "Vill - Brittihuda, P.O - Talukhuda, P.S - Chapra, Dist - Nadia, PIN - 741123",
+      religion: "",
+      maritalStatus: "Unmarried",
+      phone: "",
+      email: "",
+      address: "",
       photoUrl: "",
       signatureUrl: "",
       educations: [
         {
           id: 1,
-          name: "Higher Secondary (10+2)",
-          board: "WBCHSE",
-          school: "Brittihuda High School",
-          year: "2013",
-          totalMarks: "500",
-          obtainedMarks: "360",
-          percentage: "72.0"
+          name: "Madhyamik / 10th",
+          board: "WBBSE",
+          school: "",
+          year: "",
+          totalMarks: "",
+          obtainedMarks: "",
+          percentage: ""
         },
         {
           id: 2,
-          name: "Madhyamik / 10th",
-          board: "WBBSE",
-          school: "Brittihuda High School",
-          year: "2011",
-          totalMarks: "800",
-          obtainedMarks: "520",
-          percentage: "65.0"
+          name: "Higher Secondary (10+2)",
+          board: "WBCHSE",
+          school: "",
+          year: "",
+          totalMarks: "",
+          obtainedMarks: "",
+          percentage: ""
         }
       ],
-      computerSkills: ["MS Word", "MS Excel", "Internet Browsing", "Data Entry", "Photoshop"],
-      typingSkill: "40 WPM English Typing",
-      otherSkills: "Digital CSC Services, AePS Banking, Online Portal Management",
-      languages: "Bengali (Native), English, Hindi",
-      isExperienced: true,
+      computerSkills: [],
+      typingSkill: "",
+      otherSkills: "",
+      languages: "Bengali, English",
+      isExperienced: false,
       experiences: [
         {
           id: 1,
-          company: "Bapan Online Center",
-          designation: "Center Director & Digital Executive",
-          duration: "2020 - Present"
+          company: "",
+          designation: "",
+          duration: ""
         }
       ],
-      objective: "To deliver top-quality digital and administrative solutions using my computer and documentation skills.",
+      objective: "To secure a responsible career opportunity where I can fully utilize my knowledge and skills for the success of the organization.",
       declaration: "I hereby declare that all the information provided above is true and correct to the best of my knowledge and belief.",
-      place: "Chapra, Nadia",
+      place: "",
       date: new Date().toISOString().split("T")[0],
       selectedTemplate: "classic"
     };
@@ -81,7 +82,7 @@ export default function SmartCVMaker() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("bapan_smart_cv_data_prod", JSON.stringify(data));
+      localStorage.setItem("bapan_smart_cv_blank_v1", JSON.stringify(data));
     } catch (err) {
       console.error(err);
     }
@@ -151,6 +152,14 @@ export default function SmartCVMaker() {
     setIsDrawing(false);
   };
 
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  };
+
   const saveDrawnSign = () => {
     const canvas = canvasRef.current;
     if (canvas) {
@@ -183,7 +192,7 @@ export default function SmartCVMaker() {
       ...prev,
       educations: [
         ...prev.educations,
-        { id: Date.now(), name: "Graduation", board: "University", school: "College", year: "", totalMarks: "", obtainedMarks: "", percentage: "" }
+        { id: Date.now(), name: "Graduation (B.A / B.Sc / B.Com)", board: "University Name", school: "", year: "", totalMarks: "", obtainedMarks: "", percentage: "" }
       ]
     }));
   };
@@ -204,6 +213,13 @@ export default function SmartCVMaker() {
   };
 
   const handleDownloadPDF = () => {
+    if (!data.fullName.trim()) {
+      showToast(lang === "bn" ? "অনুগ্রহ করে আপনার নাম লিখুন" : "Please enter your name");
+      setActiveTab("edit");
+      setCurrentStep(1);
+      return;
+    }
+
     const element = document.getElementById("printable-cv-area");
     if (!element) return;
     setIsGeneratingPdf(true);
@@ -213,14 +229,14 @@ export default function SmartCVMaker() {
     script.onload = () => {
       const opt = {
         margin: 5,
-        filename: `${data.fullName || "User"}_CV.pdf`,
+        filename: `${data.fullName.trim().replace(/\s+/g, '_')}_CV.pdf`,
         image: { type: "jpeg", quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
       };
       window.html2pdf().set(opt).from(element).save().then(() => {
         setIsGeneratingPdf(false);
-        showToast("CV Downloaded!");
+        showToast("CV Downloaded Successfully!");
       });
     };
     script.onerror = () => {
@@ -230,7 +246,7 @@ export default function SmartCVMaker() {
     document.body.appendChild(script);
   };
 
-  const commonSkills = ["MS Word", "MS Excel", "PowerPoint", "Internet Browsing", "Data Entry", "Photoshop"];
+  const commonSkills = ["MS Word", "MS Excel", "PowerPoint", "Internet Browsing", "Data Entry", "Photoshop", "Tally Prime"];
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans">
@@ -272,24 +288,24 @@ export default function SmartCVMaker() {
       </header>
 
       {/* Mobile Switcher */}
-      <div className="lg:hidden bg-white border-b sticky top-[53px] z-30 grid grid-cols-2 text-center text-xs font-bold">
+      <div className="lg:hidden bg-white border-b sticky top-[53px] z-30 grid grid-cols-2 text-center text-xs font-bold shadow-xs">
         <button
           onClick={() => setActiveTab("edit")}
           className={`py-2.5 flex items-center justify-center gap-1.5 ${activeTab === "edit" ? "text-[#0f2b5c] border-b-2 border-[#0f2b5c] bg-blue-50/50" : "text-slate-500"}`}
         >
           <Edit3 className="w-3.5 h-3.5" />
-          <span>{lang === "bn" ? "ফর্ম পূরণ" : "Fill Details"}</span>
+          <span>{lang === "bn" ? "ফর্ম পূরণ / এডিট" : "Fill Details"}</span>
         </button>
         <button
           onClick={() => setActiveTab("preview")}
           className={`py-2.5 flex items-center justify-center gap-1.5 ${activeTab === "preview" ? "text-[#0f2b5c] border-b-2 border-amber-500 bg-amber-50/50" : "text-slate-500"}`}
         >
           <Eye className="w-3.5 h-3.5 text-amber-600" />
-          <span>{lang === "bn" ? "প্রিভিউ দেখুন" : "Preview CV"}</span>
+          <span>{lang === "bn" ? "সিভি প্রিভিউ" : "Preview CV"}</span>
         </button>
       </div>
 
-      {/* Main Workspace */}
+      {/* Main Container */}
       <main className="max-w-7xl mx-auto w-full px-3 py-4 flex-1">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           
@@ -318,10 +334,11 @@ export default function SmartCVMaker() {
             {/* Step Forms */}
             <div className="bg-white rounded-xl shadow-xs border p-4 text-xs space-y-3">
               
+              {/* Step 1: Personal (All Blank) */}
               {currentStep === 1 && (
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
-                    {lang === "bn" ? "ব্যক্তিগত তথ্য" : "Personal Information"}
+                    {lang === "bn" ? "ব্যক্তিগত তথ্য (Personal Info)" : "Personal Information"}
                   </h2>
                   <div>
                     <label className="block font-bold mb-1">{lang === "bn" ? "সম্পূর্ণ নাম" : "Full Name"} *</label>
@@ -329,6 +346,7 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.fullName}
                       onChange={(e) => handleFieldChange("fullName", e.target.value)}
+                      placeholder={lang === "bn" ? "যেমন: রাহুল শর্মা" : "e.g. Rahul Sharma"}
                       className="w-full border rounded p-2 uppercase font-bold text-xs"
                     />
                   </div>
@@ -339,6 +357,7 @@ export default function SmartCVMaker() {
                         type="text"
                         value={data.fatherName}
                         onChange={(e) => handleFieldChange("fatherName", e.target.value)}
+                        placeholder={lang === "bn" ? "পিতার নাম লিখুন" : "Father's Name"}
                         className="w-full border rounded p-1.5 text-xs"
                       />
                     </div>
@@ -352,38 +371,90 @@ export default function SmartCVMaker() {
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+
+                  {/* Gender & Marital Status */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block font-medium mb-1">{lang === "bn" ? "মোবাইল" : "Phone"} *</label>
+                      <label className="block font-bold text-[#0f2b5c] mb-1">
+                        {lang === "bn" ? "লিঙ্গ (Gender)" : "Gender"} *
+                      </label>
+                      <select
+                        value={data.gender}
+                        onChange={(e) => handleFieldChange("gender", e.target.value)}
+                        className="w-full border-2 border-blue-300 bg-white rounded p-2 text-xs font-semibold"
+                      >
+                        <option value="Male">{lang === "bn" ? "পুরুষ (Male)" : "Male"}</option>
+                        <option value="Female">{lang === "bn" ? "মহিলা (Female)" : "Female"}</option>
+                        <option value="Other">{lang === "bn" ? "অন্যান্য / রূপান্তরকামী (Other)" : "Other / Transgender"}</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-[#0f2b5c] mb-1">
+                        {lang === "bn" ? "বৈবাহিক অবস্থা (Marital Status)" : "Marital Status"} *
+                      </label>
+                      <select
+                        value={data.maritalStatus}
+                        onChange={(e) => handleFieldChange("maritalStatus", e.target.value)}
+                        className="w-full border-2 border-blue-300 bg-white rounded p-2 text-xs font-semibold"
+                      >
+                        <option value="Unmarried">{lang === "bn" ? "অবিবাহিত (Single / Unmarried)" : "Unmarried / Single"}</option>
+                        <option value="Married">{lang === "bn" ? "বিবাহিত (Married)" : "Married"}</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Religion and Phone */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="block font-medium mb-1">
+                        {lang === "bn" ? "ধর্ম (Religion)" : "Religion"}
+                      </label>
+                      <input
+                        type="text"
+                        value={data.religion}
+                        onChange={(e) => handleFieldChange("religion", e.target.value)}
+                        placeholder={lang === "bn" ? "যেমন: Hinduism / Islam" : "e.g. Hinduism / Islam"}
+                        className="w-full border rounded p-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-medium mb-1">{lang === "bn" ? "মোবাইল নম্বর" : "Mobile"} *</label>
                       <input
                         type="tel"
                         value={data.phone}
                         onChange={(e) => handleFieldChange("phone", e.target.value)}
+                        placeholder="10-digit Mobile Number"
                         className="w-full border rounded p-1.5 text-xs font-semibold"
                       />
                     </div>
-                    <div>
-                      <label className="block font-medium mb-1">{lang === "bn" ? "ইমেল" : "Email"}</label>
-                      <input
-                        type="email"
-                        value={data.email}
-                        onChange={(e) => handleFieldChange("email", e.target.value)}
-                        className="w-full border rounded p-1.5 text-xs"
-                      />
-                    </div>
                   </div>
+
                   <div>
-                    <label className="block font-medium mb-1">{lang === "bn" ? "সম্পূর্ণ ঠিকানা" : "Address"} *</label>
+                    <label className="block font-medium mb-1">{lang === "bn" ? "ইমেল (Email)" : "Email"}</label>
+                    <input
+                      type="email"
+                      value={data.email}
+                      onChange={(e) => handleFieldChange("email", e.target.value)}
+                      placeholder="name@example.com"
+                      className="w-full border rounded p-1.5 text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-medium mb-1">{lang === "bn" ? "স্থায়ী ঠিকানা (Address)" : "Address"} *</label>
                     <textarea
                       rows={2}
                       value={data.address}
                       onChange={(e) => handleFieldChange("address", e.target.value)}
+                      placeholder={lang === "bn" ? "গ্রাম/রাস্তা, পোস্ট অফিস, থানা, জেলা, পিন কোড" : "Village/Street, Post, P.S, District, State, PIN"}
                       className="w-full border rounded p-1.5 text-xs"
                     />
                   </div>
                 </div>
               )}
 
+              {/* Step 2: Media */}
               {currentStep === 2 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -394,7 +465,7 @@ export default function SmartCVMaker() {
                       {data.photoUrl ? <img src={data.photoUrl} alt="Photo" className="w-full h-full object-cover" /> : <Camera className="w-5 h-5 text-slate-400" />}
                     </div>
                     <div>
-                      <span className="font-bold block mb-1">{lang === "bn" ? "পাসপোর্ট ছবি" : "Photo"}</span>
+                      <span className="font-bold block mb-1">{lang === "bn" ? "পাসপোর্ট ছবি" : "Passport Photo"}</span>
                       <input type="file" accept="image/*" onChange={handlePhotoUpload} className="text-xs" />
                     </div>
                   </div>
@@ -415,6 +486,7 @@ export default function SmartCVMaker() {
                 </div>
               )}
 
+              {/* Step 3: Education */}
               {currentStep === 3 && (
                 <div className="space-y-3">
                   <div className="flex justify-between items-center border-b pb-1">
@@ -448,35 +520,47 @@ export default function SmartCVMaker() {
                           className="border rounded p-1 bg-white"
                         />
                       </div>
+                      <div>
+                        <input
+                          type="text"
+                          value={edu.school}
+                          onChange={(e) => handleEducationChange(edu.id, "school", e.target.value)}
+                          placeholder={lang === "bn" ? "স্কুল বা কলেজের নাম লিখুন" : "School / College Name"}
+                          className="w-full border rounded p-1 bg-white"
+                        />
+                      </div>
                       <div className="grid grid-cols-3 gap-1.5">
                         <input
                           type="text"
                           value={edu.year}
                           onChange={(e) => handleEducationChange(edu.id, "year", e.target.value)}
-                          placeholder="Year"
+                          placeholder="Year (পাসের বছর)"
                           className="border rounded p-1 bg-white"
                         />
                         <input
                           type="number"
                           value={edu.totalMarks}
                           onChange={(e) => handleEducationChange(edu.id, "totalMarks", e.target.value)}
-                          placeholder="Total"
+                          placeholder="Total Marks"
                           className="border rounded p-1 bg-white"
                         />
                         <input
                           type="number"
                           value={edu.obtainedMarks}
                           onChange={(e) => handleEducationChange(edu.id, "obtainedMarks", e.target.value)}
-                          placeholder="Obtained"
+                          placeholder="Marks Got"
                           className="border rounded p-1 bg-white"
                         />
                       </div>
-                      <p className="font-bold text-emerald-800">Score: {edu.percentage || "0"}%</p>
+                      <p className="font-bold text-emerald-800">
+                        Score: {edu.percentage ? `${edu.percentage}%` : "0%"}
+                      </p>
                     </div>
                   ))}
                 </div>
               )}
 
+              {/* Step 4: Skills */}
               {currentStep === 4 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -500,6 +584,7 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.typingSkill}
                       onChange={(e) => handleFieldChange("typingSkill", e.target.value)}
+                      placeholder={lang === "bn" ? "যেমন: 35 WPM English & Bengali Typing" : "e.g. 35 WPM in English"}
                       className="w-full border rounded p-1.5"
                     />
                   </div>
@@ -509,12 +594,14 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.languages}
                       onChange={(e) => handleFieldChange("languages", e.target.value)}
+                      placeholder="e.g. Bengali, English, Hindi"
                       className="w-full border rounded p-1.5"
                     />
                   </div>
                 </div>
               )}
 
+              {/* Step 5: Work & Declaration */}
               {currentStep === 5 && (
                 <div className="space-y-3">
                   <h2 className="font-bold text-sm text-[#0f2b5c] border-b pb-1">
@@ -525,13 +612,13 @@ export default function SmartCVMaker() {
                       onClick={() => handleFieldChange("isExperienced", false)}
                       className={`p-2 rounded font-bold border ${!data.isExperienced ? "bg-[#0f2b5c] text-white" : "bg-slate-50"}`}
                     >
-                      Fresher
+                      Fresher (ফ্রেশার)
                     </button>
                     <button
                       onClick={() => handleFieldChange("isExperienced", true)}
                       className={`p-2 rounded font-bold border ${data.isExperienced ? "bg-[#0f2b5c] text-white" : "bg-slate-50"}`}
                     >
-                      Experienced
+                      Experienced (অভিজ্ঞ)
                     </button>
                   </div>
                   {data.isExperienced && (
@@ -544,7 +631,7 @@ export default function SmartCVMaker() {
                           ex[0] = { ...ex[0], company: e.target.value };
                           setData((prev) => ({ ...prev, experiences: ex }));
                         }}
-                        placeholder="Company / Center Name"
+                        placeholder="Company / Shop / Organization Name"
                         className="w-full border rounded p-1 bg-white"
                       />
                       <input
@@ -574,7 +661,7 @@ export default function SmartCVMaker() {
                       type="text"
                       value={data.place}
                       onChange={(e) => handleFieldChange("place", e.target.value)}
-                      placeholder="Place"
+                      placeholder={lang === "bn" ? "স্থান (যেমন: কলকাতা / কৃষ্ণনগর)" : "Place"}
                       className="border rounded p-1"
                     />
                     <input
@@ -611,6 +698,30 @@ export default function SmartCVMaker() {
           {/* Right Preview Column */}
           <div className={`lg:col-span-6 space-y-3 ${activeTab === "edit" ? "hidden lg:block" : "block"}`}>
             
+            {/* Top Preview Action Bar */}
+            <div className="bg-white p-3 rounded-xl border flex flex-wrap justify-between items-center gap-2 shadow-xs">
+              <button
+                onClick={() => {
+                  setActiveTab("edit");
+                  setCurrentStep(1);
+                }}
+                className="bg-blue-50 text-[#0f2b5c] border border-blue-200 hover:bg-blue-100 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{lang === "bn" ? "তথ্যে পরিবর্তন করুন (Edit)" : "Edit Details"}</span>
+              </button>
+
+              <button
+                onClick={handleDownloadPDF}
+                disabled={isGeneratingPdf}
+                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5 transition active:scale-95"
+              >
+                <Download className="w-4 h-4" />
+                <span>{isGeneratingPdf ? "ডাউনলোড হচ্ছে..." : (lang === "bn" ? "সিভি ডাউনলোড (PDF)" : "DOWNLOAD CV")}</span>
+              </button>
+            </div>
+
+            {/* A4 CV Sheet */}
             <div className="bg-slate-300 p-2 rounded-xl overflow-x-auto flex justify-center shadow-inner">
               <div
                 id="printable-cv-area"
@@ -624,23 +735,33 @@ export default function SmartCVMaker() {
                       {data.fullName || "YOUR FULL NAME"}
                     </h1>
                     <p className="text-[10px] font-bold text-slate-600">CURRICULUM VITAE</p>
-                    <p className="text-[10px] text-slate-600 mt-1">📞 {data.phone} | ✉️ {data.email}</p>
-                    <p className="text-[10px] text-slate-600">📍 {data.address}</p>
+                    <p className="text-[10px] text-slate-600 mt-1">
+                      {data.phone ? `📞 ${data.phone}` : "📞 Mobile Number"} {data.email ? `| ✉️ ${data.email}` : ""}
+                    </p>
+                    <p className="text-[10px] text-slate-600">
+                      📍 {data.address || "Permanent Address"}
+                    </p>
                   </div>
-                  {data.photoUrl && (
+                  {data.photoUrl ? (
                     <div className="w-20 h-24 border border-slate-400 p-0.5 bg-white shrink-0">
                       <img src={data.photoUrl} alt="Photo" className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-20 h-24 border border-dashed border-slate-300 rounded flex items-center justify-center text-[10px] text-slate-400 shrink-0">
+                      Affix Photo
                     </div>
                   )}
                 </div>
 
                 {/* Objective */}
-                <div className="mt-3">
-                  <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
-                    Career Objective
-                  </h2>
-                  <p className="px-2 mt-1 text-slate-700">{data.objective}</p>
-                </div>
+                {data.objective && (
+                  <div className="mt-3">
+                    <h2 className="font-bold text-xs uppercase bg-slate-100 px-2 py-0.5 border-l-4 border-[#0f2b5c]">
+                      Career Objective
+                    </h2>
+                    <p className="px-2 mt-1 text-slate-700">{data.objective}</p>
+                  </div>
+                )}
 
                 {/* Academic */}
                 <div className="mt-3">
@@ -652,21 +773,23 @@ export default function SmartCVMaker() {
                       <tr className="bg-slate-100">
                         <th className="border p-1">Exam</th>
                         <th className="border p-1">Board</th>
+                        <th className="border p-1">School / College</th>
                         <th className="border p-1">Year</th>
-                        <th className="border p-1">Total</th>
-                        <th className="border p-1">Obt.</th>
+                        <th className="border p-1">Marks</th>
                         <th className="border p-1">%</th>
                       </tr>
                     </thead>
                     <tbody>
                       {data.educations.map((edu) => (
                         <tr key={edu.id}>
-                          <td className="border p-1 font-semibold">{edu.name}</td>
-                          <td className="border p-1">{edu.board}</td>
-                          <td className="border p-1">{edu.year}</td>
-                          <td className="border p-1">{edu.totalMarks}</td>
-                          <td className="border p-1">{edu.obtainedMarks}</td>
-                          <td className="border p-1 font-bold text-[#0f2b5c]">{edu.percentage}%</td>
+                          <td className="border p-1 font-semibold">{edu.name || "-"}</td>
+                          <td className="border p-1">{edu.board || "-"}</td>
+                          <td className="border p-1">{edu.school || "-"}</td>
+                          <td className="border p-1">{edu.year || "-"}</td>
+                          <td className="border p-1">{edu.obtainedMarks ? `${edu.obtainedMarks}/${edu.totalMarks}` : "-"}</td>
+                          <td className="border p-1 font-bold text-[#0f2b5c]">
+                            {edu.percentage ? `${edu.percentage}%` : "-"}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -679,10 +802,9 @@ export default function SmartCVMaker() {
                     Skills & Competencies
                   </h2>
                   <p className="px-2 mt-1 text-slate-700">
-                    <strong>Computer:</strong> {data.computerSkills.join(", ")}
+                    <strong>Computer:</strong> {data.computerSkills.length > 0 ? data.computerSkills.join(", ") : "Basic Computer Operations"}
                   </p>
                   {data.typingSkill && <p className="px-2 text-slate-700"><strong>Typing:</strong> {data.typingSkill}</p>}
-                  {data.otherSkills && <p className="px-2 text-slate-700"><strong>Other:</strong> {data.otherSkills}</p>}
                 </div>
 
                 {/* Experience */}
@@ -692,10 +814,10 @@ export default function SmartCVMaker() {
                   </h2>
                   <div className="px-2 mt-1 text-slate-700">
                     {!data.isExperienced ? (
-                      <p>Fresher (Ready to contribute with dedication)</p>
+                      <p>Fresher (Ready to contribute with sincerity and dedication)</p>
                     ) : (
                       data.experiences.map((exp) => (
-                        <p key={exp.id}><strong>{exp.designation}</strong> at {exp.company} ({exp.duration})</p>
+                        <p key={exp.id}><strong>{exp.designation || "Role"}</strong> at {exp.company || "Organization"} ({exp.duration || "Duration"})</p>
                       ))
                     )}
                   </div>
@@ -707,12 +829,13 @@ export default function SmartCVMaker() {
                     Personal Details
                   </h2>
                   <div className="grid grid-cols-2 gap-1 px-2 mt-1 text-[10px]">
-                    <p><strong>Father:</strong> {data.fatherName}</p>
-                    <p><strong>DOB:</strong> {data.dob}</p>
+                    <p><strong>Father's Name:</strong> {data.fatherName || "-"}</p>
+                    <p><strong>Date of Birth:</strong> {data.dob || "-"}</p>
                     <p><strong>Gender:</strong> {data.gender}</p>
                     <p><strong>Nationality:</strong> {data.nationality}</p>
+                    <p><strong>Religion:</strong> {data.religion || "-"}</p>
                     <p><strong>Marital Status:</strong> {data.maritalStatus}</p>
-                    <p><strong>Languages:</strong> {data.languages}</p>
+                    <p><strong>Languages Known:</strong> {data.languages || "-"}</p>
                   </div>
                 </div>
 
@@ -724,7 +847,7 @@ export default function SmartCVMaker() {
                 {/* Signature */}
                 <div className="mt-6 flex justify-between items-end px-2">
                   <div>
-                    <p>Place: {data.place}</p>
+                    <p>Place: {data.place || "...................."}</p>
                     <p>Date: {data.date}</p>
                   </div>
                   <div className="text-center">
@@ -744,6 +867,19 @@ export default function SmartCVMaker() {
                   Generated via SMART CV MAKER • Powered by Bapan Online Center
                 </div>
               </div>
+            </div>
+
+            {/* Bottom Edit Link */}
+            <div className="text-center pt-1 pb-4">
+              <button
+                onClick={() => {
+                  setActiveTab("edit");
+                  setCurrentStep(1);
+                }}
+                className="text-xs text-blue-800 font-bold hover:underline"
+              >
+                ← কোনো তথ্য পরিবর্তন করতে এখানে ক্লিক করুন
+              </button>
             </div>
 
           </div>
@@ -770,15 +906,27 @@ export default function SmartCVMaker() {
                 className="w-full h-28 bg-white cursor-crosshair block"
               />
             </div>
-            <div className="flex justify-end gap-2">
-              <button onClick={() => setShowSignatureModal(false)} className="text-xs text-slate-500">
-                Cancel
+            <div className="flex justify-between">
+              <button onClick={clearCanvas} className="text-xs border px-2 py-1 rounded">
+                Clear
               </button>
-              <button onClick={saveDrawnSign} className="text-xs bg-[#0f2b5c] text-white px-3 py-1 rounded font-bold">
-                Save
-              </button>
+              <div className="space-x-2">
+                <button onClick={() => setShowSignatureModal(false)} className="text-xs text-slate-500">
+                  Cancel
+                </button>
+                <button onClick={saveDrawnSign} className="text-xs bg-[#0f2b5c] text-white px-3 py-1 rounded font-bold">
+                  Save
+                </button>
+              </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs px-3 py-1.5 rounded-full shadow">
+          {toastMessage}
         </div>
       )}
 
