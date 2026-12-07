@@ -1,14 +1,163 @@
-<div className="flex justify-center items-center gap-4 text-[10px] text-slate-400 pt-1">
-            <span>© {new Date().getFullYear()} All Rights Reserved</span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              100% Client-Side Privacy
-            </span>
-          </div>
-        </div>
-      </footer>
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  FileText, Download, Eye, Edit3, Trash2, Plus, RefreshCw, 
+  CheckCircle2, User, GraduationCap, Briefcase, Award, Languages, 
+  Sparkles, Camera, PenTool, Check, ArrowRight, ArrowLeft, 
+  HelpCircle, ShieldCheck, Printer, Globe, AlertCircle, Phone, 
+  Mail, MapPin, Calendar, Heart, ZoomIn, ZoomOut
+} from 'lucide-react';
 
-    </div>
-  );
-}
+// --- TRANSLATIONS (English & Bengali) ---
+const TRANSLATIONS = {
+  en: {
+    brandSubtitle: "Create Your Professional CV in 5 Minutes",
+    poweredBy: "Powered by Bapan Online Center",
+    designerCredit: "Designed & Powered by Bapan Online Center",
+    tagline: "Govt & Private Job Ready • Instant High-Quality PDF • 100% Free & Private",
+    step1: "Personal Info",
+    step2: "Photo & Sign",
+    step3: "Education",
+    step4: "Skills & Languages",
+    step5: "Experience",
+    step6: "Objective & Declaration",
+    previewTab: "Live CV Preview",
+    editTab: "Fill Details",
+    completion: "Completion Progress",
+    downloadBtn: "DOWNLOAD MY CV – PDF",
+    generatingPdf: "Generating High Quality PDF...",
+    clearDraft: "Clear Form",
+    clearDraftConfirm: "Are you sure you want to clear all entered details? This cannot be undone.",
+    draftSaved: "Draft saved locally!",
+    selectTemplate: "Select CV Template",
+    template1: "Classic Professional",
+    template2: "Modern Minimalist",
+    template3: "Student / Fresher CV",
+    
+    // Personal Details
+    fullName: "Full Name",
+    fullNamePlaceholder: "e.g. Rahul Sharma",
+    fatherName: "Father's Name",
+    fatherNamePlaceholder: "e.g. Alok Sharma",
+    motherName: "Mother's Name (Optional)",
+    motherNamePlaceholder: "e.g. Gita Sharma",
+    dob: "Date of Birth",
+    gender: "Gender",
+    male: "Male",
+    female: "Female",
+    other: "Other",
+    nationality: "Nationality",
+    religion: "Religion (Optional)",
+    maritalStatus: "Marital Status",
+    unmarried: "Unmarried / Single",
+    married: "Married",
+    phone: "Mobile Number",
+    phonePlaceholder: "e.g. 9876543210",
+    email: "Email Address (Optional)",
+    emailPlaceholder: "e.g. rahul.sharma@gmail.com",
+    address: "Permanent / Full Address",
+    addressPlaceholder: "Village/Street, Post Office, Police Station, District, State, PIN Code",
+    
+    // Photo & Signature
+    photoTitle: "Passport Size Photograph",
+    photoDesc: "Upload clean passport style photo (JPG, PNG). You can zoom & adjust.",
+    uploadPhotoBtn: "Choose Photo",
+    zoomIn: "Zoom In",
+    zoomOut: "Zoom Out",
+    signatureTitle: "Signature",
+    signatureDesc: "Upload signature image or draw directly on the signature pad.",
+    uploadSignBtn: "Upload Signature Image",
+    drawSignBtn: "Draw on Screen",
+    clearSign: "Clear Signature",
+    saveDrawnSign: "Save Drawn Signature",
+    
+    // Education
+    educationTitle: "Educational Qualifications",
+    educationSubtitle: "Add qualifications starting from 10th standard onwards.",
+    addEducation: "+ Add Another Qualification",
+    degreeName: "Exam / Degree Name",
+    boardUniv: "Board / Council / University",
+    schoolCollege: "School / College / Institute",
+    passingYear: "Year of Passing",
+    totalMarks: "Total Marks",
+    obtainedMarks: "Marks Obtained",
+    percentage: "Percentage (%)",
+    division: "Division / Grade (Optional)",
+    autoCalculated: "Auto-calculated",
+    
+    // Skills
+    skillsTitle: "Computer Knowledge & Skills",
+    computerPresets: "Common Computer Skills (Click to select/unselect):",
+    typingSpeed: "Typing Speed (e.g. 35 WPM English, Bengali Typing)",
+    typingPlaceholder: "e.g. 40 WPM in English & Bengali Typing",
+    otherSkills: "Other Skills / Technical Knowledge",
+    otherSkillsPlaceholder: "e.g. Tally Prime, GST, Photoshop, Hardware Networking, Electrical (Separate with comma)",
+    languagesTitle: "Languages Known",
+    languagePlaceholder: "e.g. Bengali (Native), English (Fluent), Hindi (Conversational)",
+    
+    // Experience
+    experienceTitle: "Work Experience",
+    experienceQuestion: "Do you have any work experience?",
+    fresherOption: "No / I am a Fresher",
+    experiencedOption: "Yes / I have Work Experience",
+    fresherBadge: "Fresher – Ready for Immediate Joining",
+    companyName: "Company / Shop / Organization Name",
+    designation: "Designation / Role",
+    duration: "Working Period / Duration",
+    durationPlaceholder: "e.g. Jan 2022 - Mar 2024 (2 Years)",
+    responsibilities: "Key Responsibilities / Work Description",
+    responsibilitiesPlaceholder: "e.g. Handled customer billing, managed MS Excel records, customer assistance...",
+    addExperience: "+ Add More Experience",
+    
+    // Objective & Declaration
+    objectiveTitle: "Career Objective",
+    objectivePreset1: "To secure a responsible career opportunity to fully utilize my training and skills, while making a significant contribution to the success of the company.",
+    objectivePreset2: "Seeking an entry-level position where I can apply my academic knowledge and computer proficiencies for the growth of the organization.",
+    objectivePreset3: "Experienced professional seeking a challenging role to contribute towards organizational goals with hard work and dedication.",
+    selectPreset: "Select Pre-written Objective:",
+    strengthsTitle: "Key Strengths",
+    strengthsPlaceholder: "e.g. Hardworking, Punctual, Quick learner, Good communication skills",
+    hobbiesTitle: "Hobbies & Interests",
+    hobbiesPlaceholder: "e.g. Reading books, Cricket, Internet research, Listening to music",
+    declarationTitle: "Declaration",
+    declarationDefault: "I hereby declare that all the information provided above is true, complete and correct to the best of my knowledge and belief.",
+    place: "Place",
+    placePlaceholder: "e.g. Kolkata",
+    date: "Date"
+  },
+  bn: {
+    brandSubtitle: "৫ মিনিটে তৈরি করুন আপনার প্রফেশনাল বায়োডাটা / সিভি",
+    poweredBy: "Powered by Bapan Online Center",
+    designerCredit: "Designed & Powered by Bapan Online Center",
+    tagline: "সরকারি ও বেসরকারি চাকরির উপযোগী • সরাসরি হাই-কোয়ালিটি PDF • সম্পূর্ণ নিরাপদ",
+    step1: "ব্যক্তিগত তথ্য",
+    step2: "ছবি ও স্বাক্ষর",
+    step3: "শিক্ষাগত যোগ্যতা",
+    step4: "কম্পিউটার ও দক্ষতা",
+    step5: "কাজের অভিজ্ঞতা",
+    step6: "উদ্দেশ্য ও ঘোষণা",
+    previewTab: "সিভি প্রিভিউ দেখুন",
+    editTab: "ফর্ম পূরণ করুন",
+    completion: "সম্পূর্ণ হয়েছে",
+    downloadBtn: "আমার সিভি ডাউনলোড করুন (PDF)",
+    generatingPdf: "পিডিএফ তৈরি হচ্ছে...",
+    clearDraft: "ফর্ম রিসেট",
+    clearDraftConfirm: "আপনি কি ফর্মটি খালি করতে চান? পূর্ববর্তী সকল তথ্য মুছে যাবে।",
+    draftSaved: "তথ্য সেভ হয়েছে!",
+    selectTemplate: "সিভি ফরম্যাট পছন্দ করুন",
+    template1: "ক্লাসিক প্রফেশনাল",
+    template2: "মডার্ন মিনিমাল",
+    template3: "ছাত্র / ফ্রেশার সিভি",
+    
+    // Personal Details
+    fullName: "সম্পূর্ণ নাম (Full Name)",
+    fullNamePlaceholder: "যেমন: রাহুল শর্মা",
+    fatherName: "পিতার নাম (Father's Name)",
+    fatherNamePlaceholder: "যেমন: অলোক শর্মা",
+    motherName: "মাতার নাম (Mother's Name - ঐচ্ছিক)",
+    motherNamePlaceholder: "যেমন: গীতা শর্মা",
+    dob: "জন্ম তারিখ (Date of Birth)",
+    gender: "লিঙ্গ (Gender)",
+    male: "পুরুষ (Male)",
+    female: "মহিলা (Female)",
+    other: "অন্যান্য (Other)",
+    nationality: "জাতীয়তা
